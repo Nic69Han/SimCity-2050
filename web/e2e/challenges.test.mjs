@@ -1,4 +1,4 @@
-// End-to-end: the challenges (docs/game-design-v1.md) on the real wasm engine. «Une année sans faillite» is started from
+// End-to-end: the challenges (docs/game-design-v1.md) on the real wasm engine. «Une année sans perdre d'argent» is started from
 // the panel (the page loads its sample through the city selector), the time left goes down as the city plays, and the
 // result is announced and kept in localStorage; a seed challenge starts a new city through «Nouvelle ville».
 import { test, describe, before, after } from "node:test";
@@ -18,6 +18,10 @@ after(async () => {
 
 const item = (page, title) => page.locator("#challenges-panel li.challenge", { hasText: title });
 const running = (page) => page.locator("#challenges-panel .challenge-running");
+const setSlider = (page, selector, value) => page.locator(selector).evaluate((el, v) => {
+  el.value = String(v);
+  el.dispatchEvent(new Event("input", { bubbles: true }));
+}, value);
 const result = (page) => page.locator("#challenges-panel [role=status]");
 
 describe("challenges", () => {
@@ -34,15 +38,18 @@ describe("challenges", () => {
     }
   });
 
-  test("a year without bankruptcy is started, progresses and is won", { timeout: TIMEOUT }, async () => {
+  test("a year without losing money is started, progresses and is won", { timeout: TIMEOUT }, async () => {
     const { page, errors, close } = await openPage(browser);
     try {
       await countFrames(page);
-      await item(page, "Une année sans faillite").getByRole("button", { name: START }).click();
+      await item(page, "Une année sans perdre d'argent").getByRole("button", { name: START }).click();
       await pollUntil(async () => running(page).isVisible(), "the running challenge");
       assert.match(await running(page).textContent(), /Il reste 1 an\./u);
       assert.match(await running(page).textContent(), /Fonds : 1\s?000\s?000 \$/u);
 
+      // doing nothing loses (the funds drop below 995 000 $ at the first collection): the player sets the tax and the budgets
+      await setSlider(page, "#bud-tax", 10);
+      for (const key of ["road", "fire", "police"]) await setSlider(page, `#bud-pct-${key}`, 50);
       await page.locator("#speed").evaluate((el) => {
         el.value = "3";
         el.dispatchEvent(new Event("input", { bubbles: true }));
@@ -53,9 +60,9 @@ describe("challenges", () => {
         (await result(page).textContent()) !== "", "the time left going down", 120000);
       await pollUntil(async () => /^Défi gagné/u.test(await result(page).textContent()), "the win", 150000);
       await page.click("#play");
-      assert.match(await result(page).textContent(), /^Défi gagné : « Une année sans faillite »/u);
+      assert.match(await result(page).textContent(), /^Défi gagné : « Une année sans perdre d'argent »/u);
       assert.equal(await running(page).isVisible(), false);
-      assert.match(await item(page, "Une année sans faillite").textContent(), /Meilleur : gagné en/u);
+      assert.match(await item(page, "Une année sans perdre d'argent").textContent(), /Meilleur : gagné en/u);
       const stored = await page.evaluate(() => localStorage.getItem("simcity2050.challenges"));
       assert.equal(JSON.parse(stored)["first-year"].result, "won");
       await shot(page, "challenges");
@@ -68,7 +75,7 @@ describe("challenges", () => {
   test("a seed challenge makes a new city from its seed", { timeout: TIMEOUT }, async () => {
     const { page, errors, close } = await openPage(browser);
     try {
-      await item(page, "Une ville neuve de 10 000 habitants").getByRole("button", { name: START }).click();
+      await item(page, "Une ville neuve de 8 000 habitants").getByRole("button", { name: START }).click();
       await pollUntil(async () => running(page).isVisible(), "the running challenge");
       assert.match(await page.locator("#status").textContent(), /^Graine 2050 · /u);
       assert.match(await running(page).textContent(), /Population : 0/u);

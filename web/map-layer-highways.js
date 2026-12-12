@@ -20,11 +20,25 @@ function draw(ctx, city, scale) {
   ctx.lineWidth = Math.max(MIN_WIDTH_PX, scale * HIGHWAY_WIDTH_TILES);
   ctx.lineCap = "round";
   ctx.beginPath();
+  const dots = []; // lone tiles: a zero-length segment draws nothing (the canvas prunes it), so they get a disc
   forEachHighwayStroke(city.highway_layer(), city.width(), city.height(), (x0, y0, x1, y1) => {
+    if (x0 === x1 && y0 === y1) {
+      dots.push([centre(x0), centre(y0)]);
+      return;
+    }
     ctx.moveTo(centre(x0), centre(y0));
     ctx.lineTo(centre(x1), centre(y1));
   });
   ctx.stroke();
+  if (dots.length > 0) {
+    ctx.fillStyle = HIGHWAY_COLOR;
+    ctx.beginPath();
+    for (const [x, y] of dots) {
+      ctx.moveTo(x + ctx.lineWidth / 2, y);
+      ctx.arc(x, y, ctx.lineWidth / 2, 0, 2 * Math.PI);
+    }
+    ctx.fill();
+  }
   ctx.restore();
 }
 

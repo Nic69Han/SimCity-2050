@@ -427,12 +427,10 @@ impl Simulation {
 
     /// `countProblems`: number of entries of `problem_order` in use.
     pub fn count_problems(&self) -> i32 {
-        for i in 0..CVP_PROBLEM_COMPLAINTS {
-            if self.problem_order[i] == CVP_NUMPROBLEMS {
-                return i as i32;
-            }
-        }
-        CVP_PROBLEM_COMPLAINTS as i32
+        self.problem_order[..CVP_PROBLEM_COMPLAINTS]
+            .iter()
+            .position(|&p| p == CVP_NUMPROBLEMS)
+            .unwrap_or(CVP_PROBLEM_COMPLAINTS) as i32
     }
 
     /// `getProblemNumber`: the `i`-th worst problem, or -1 if there is none.

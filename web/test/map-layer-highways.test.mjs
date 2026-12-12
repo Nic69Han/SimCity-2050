@@ -91,7 +91,9 @@ function fakeCtx() {
     moveTo(x, y) { log.push(["moveTo", x, y]); },
     lineTo(x, y) { log.push(["lineTo", x, y]); },
     stroke() { log.push(["stroke", this.strokeStyle, this.lineWidth, this.lineCap]); },
-    strokeStyle: null, lineWidth: 0, lineCap: "butt",
+    arc(x, y, r) { log.push(["arc", x, y, r]); },
+    fill() { log.push(["fill", this.fillStyle]); },
+    strokeStyle: null, fillStyle: null, lineWidth: 0, lineCap: "butt",
   };
 }
 
@@ -140,6 +142,25 @@ describe("HIGHWAYS_LAYER", () => {
     assert.equal(stroke[1], HIGHWAY_COLOR);
     assert.equal(stroke[2], Math.max(2, 10 * HIGHWAY_WIDTH_TILES));
     assert.equal(stroke[3], "round");
+  });
+
+  test("a lone highway tile gets a filled disc (a zero-length stroke draws nothing)", () => {
+    const city = new MockCity(1, { highways: true, rubble: 0 });
+    const road = MOCK_TOOLS.findIndex((t) => t.key === "road");
+    city.tool_down(road, 20, 15);
+    city.set_highway_rules(true);
+    city.place_highway(20, 15);
+    const ctx = fakeCtx();
+    HIGHWAYS_LAYER.draw(ctx, city, 10);
+    assert.deepEqual(ctx.log.find((e) => e[0] === "arc"), ["arc", 205, 155, 3]);
+    assert.deepEqual(ctx.log.find((e) => e[0] === "fill"), ["fill", HIGHWAY_COLOR]);
+    assert.equal(ctx.log.filter((e) => e[0] === "lineTo").length, 0, "no zero-length segment");
+  });
+
+  test("a band of two tiles is stroked, with no disc", () => {
+    const ctx = fakeCtx();
+    HIGHWAYS_LAYER.draw(ctx, cityWithHighways(), 10);
+    assert.equal(ctx.log.filter((e) => e[0] === "arc").length, 0);
   });
 
   test("the band is at least 2 pixels wide, however small the scale", () => {

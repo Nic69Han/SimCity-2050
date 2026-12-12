@@ -62,8 +62,8 @@ fn animate_tiles_matches_cpp_on_synthetic_and_city_maps() {
 
     // Synthetic map, same formula as the C++ harness.
     let mut s = Simulation::with_default_size();
-    for i in 0..n {
-        s.tiles[i] = ((i as u32 * 37 + i as u32 / 3) & 0xffff) as u16;
+    for (i, t) in s.tiles.iter_mut().enumerate().take(n) {
+        *t = ((i as u32 * 37 + i as u32 / 3) & 0xffff) as u16;
     }
     assert_eq!(format!("{:016x}", fnv(&s.tiles)), get("synth_before"));
     s.animate_tiles();

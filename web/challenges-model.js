@@ -4,7 +4,8 @@
 //
 // A challenge is data: `start` ({ sample } or { seed }), `kind` ("reach": the conditions must become true before the
 // deadline; "hold": the conditions must stay true until the deadline), `conditions` (all must hold, each
-// { metric, op, target }) and `deadline` in game years from the start. `requires` lists the engine methods a metric
+// { metric, op, target }) and `deadline` in game years from the start. `warmup` (months, default 0) is the time during
+// which a reach challenge cannot be won yet: a sample city starts with stale readings from its file. `requires` lists the engine methods a metric
 // needs (the challenge is offered only when the engine has them) and `enable` the rule switches pushed after the load.
 
 export const MONTHS_PER_YEAR = 12;
@@ -17,40 +18,43 @@ export const RESULTS = Object.freeze({ WON: "won", LOST: "lost", RUNNING: "runni
 export const POLLUTION_MAX = 255;
 
 const cond = (metric, op, target) => Object.freeze({ metric, op, target });
-const challenge = (c) => Object.freeze({ requires: [], enable: [], ...c, conditions: Object.freeze(c.conditions) });
+const challenge = (c) => Object.freeze({ requires: [], enable: [], warmup: 0, ...c, conditions: Object.freeze(c.conditions) });
 
 export const CHALLENGES = Object.freeze([
   challenge({
-    id: "first-year", title: "Une année sans faillite", start: { sample: "haight" }, kind: "hold",
-    conditions: [cond("funds", ">", 0)], deadline: 1,
+    id: "first-year", title: "Une année sans perdre d'argent", start: { sample: "haight" }, kind: "hold",
+    conditions: [cond("funds", ">=", 995000)], deadline: 1,
   }),
   challenge({
-    id: "pop-50000", title: "50 000 habitants avant 1960", start: { seed: 1960 }, kind: "reach",
-    conditions: [cond("population", ">=", 50000)], deadline: 60,
+    id: "pop-12000", title: "12 000 habitants en 50 ans", start: { seed: 2050 }, kind: "reach",
+    conditions: [cond("population", ">=", 12000)], deadline: 50,
   }),
   challenge({
     id: "treasury-20", title: "Trésorerie positive pendant 20 ans", start: { sample: "kyoto" }, kind: "hold",
     conditions: [cond("funds", ">", 0)], deadline: 20,
   }),
   challenge({
-    id: "clean-air", title: "Pollution moyenne sous 30", start: { sample: "yokohama" }, kind: "reach",
-    conditions: [cond("pollution", "<=", 30), cond("population", ">=", 60000)], deadline: 15,
+    id: "clean-air", title: "Pollution moyenne sous 45", start: { sample: "haight" }, kind: "reach",
+    conditions: [cond("pollution", "<=", 45), cond("population", ">=", 100000)], deadline: 5, warmup: 12,
   }),
   challenge({
-    id: "all-rewards", title: "Toutes les récompenses débloquées", start: { sample: "haight" }, kind: "reach",
-    conditions: [cond("rewards", ">=", 5)], deadline: 30, requires: ["reward_stats"], enable: ["set_reward_rules"],
+    id: "all-rewards", title: "Toutes les récompenses débloquées", start: { sample: "yokohama" }, kind: "reach",
+    conditions: [cond("rewards", ">=", 5)], deadline: 3, requires: ["reward_stats"],
+    enable: ["set_structure_rules", "set_reward_rules"],
   }),
   challenge({
-    id: "power-ok", title: "Aucun manque d'électricité", start: { sample: "kyoto" }, kind: "hold",
-    conditions: [cond("powerBalance", ">=", 0)], deadline: 10, requires: ["energy_stats"], enable: ["set_energy_rules"],
+    id: "power-ok", title: "Une ville neuve sans manque d'électricité", start: { seed: 7 }, kind: "reach",
+    conditions: [cond("population", ">=", 4000), cond("powerBalance", ">=", 0)], deadline: 6,
+    requires: ["energy_stats"], enable: ["set_structure_rules", "set_energy_rules"],
   }),
   challenge({
-    id: "new-town", title: "Une ville neuve de 10 000 habitants", start: { seed: 2050 }, kind: "reach",
-    conditions: [cond("population", ">=", 10000)], deadline: 25,
+    id: "new-town", title: "Une ville neuve de 8 000 habitants", start: { seed: 2050 }, kind: "reach",
+    conditions: [cond("population", ">=", 8000)], deadline: 25,
   }),
   challenge({
-    id: "approval-70", title: "Habitants satisfaits", start: { sample: "yokohama" }, kind: "reach",
-    conditions: [cond("approval", ">=", 70), cond("population", ">=", 50000)], deadline: 5, requires: ["evaluation"],
+    id: "approval-85", title: "Habitants satisfaits", start: { sample: "kyoto" }, kind: "reach",
+    conditions: [cond("approval", ">=", 85), cond("population", ">=", 100000)], deadline: 3, warmup: 12,
+    requires: ["evaluation"],
   }),
 ]);
 
@@ -145,7 +149,8 @@ export function elapsedMonths(start, snapshot) {
 export const deadlineMonths = (c) => c.deadline * MONTHS_PER_YEAR;
 
 /**
- * "won" | "lost" | "running". reach: won as soon as the conditions hold, lost once the deadline has passed without.
+ * "won" | "lost" | "running". reach: won as soon as the conditions hold (once the warmup is over), lost once the
+ * deadline has passed without.
  * hold: lost as soon as a condition breaks, won when the deadline is reached with the conditions still true.
  */
 export function evaluate(c, start, snapshot) {
@@ -155,11 +160,11 @@ export function evaluate(c, start, snapshot) {
     if (!met) return RESULTS.LOST;
     return over ? RESULTS.WON : RESULTS.RUNNING;
   }
-  if (met) return RESULTS.WON;
+  if (met && elapsedMonths(start, snapshot) >= c.warmup) return RESULTS.WON;
   return over ? RESULTS.LOST : RESULTS.RUNNING;
 }
 
-/** Evaluation is done once per game month: true when the snapshot is in a month other than the last one judged. */
+/** Hold challenges are judged once per game month: true when the snapshot is in a month other than the last one judged. */
 export function isDue(lastMonthIndex, snapshot) {
   if (!Number.isFinite(snapshot?.monthIndex)) return false;
   return !Number.isFinite(lastMonthIndex) || snapshot.monthIndex !== lastMonthIndex;

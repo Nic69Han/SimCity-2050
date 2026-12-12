@@ -2,7 +2,7 @@
 // (web/view3d-models-landvalue.js and chooseModel / variantSlice of web/view3d-models-model.js).
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { CATALOG, chooseModel, variantSlice, tileHash } from "../view3d-models-model.js";
+import { CATALOG, chooseModel, variantSlice, tileHash, MIN_SLICE } from "../view3d-models-model.js";
 import {
   LV_MID, LV_HIGH, TIER, TIER_NONE, CAP_NONE, tierOfValue, capOfDensity, readLandValue, readDensity, tierAt, capAt,
   siteAt, chunkKey, chunkKeys, changedChunks,
@@ -63,22 +63,26 @@ describe("reading the engine", () => {
 });
 
 describe("variant slices", () => {
-  test("thirds, never empty, covering the list", () => {
+  test("thirds widened to two variants, ordered by tier, covering the list", () => {
     for (let n = 1; n <= 12; n++) {
-      let next = 0;
+      let prev = [0, 0];
+      const used = new Set();
       for (const t of [0, 1, 2]) {
         const [lo, hi] = variantSlice(n, t);
         assert.ok(hi > lo && lo >= 0 && hi <= n, `n=${n} t=${t} [${lo},${hi})`);
-        if (n >= 3) assert.equal(lo, next);
-        next = hi;
+        assert.ok(hi - lo >= Math.min(MIN_SLICE, n), `n=${n} t=${t}: at least ${MIN_SLICE} variants`);
+        assert.ok(lo >= prev[0] && hi >= prev[1], `n=${n} t=${t}: a richer tier never starts lower`);
+        for (let i = lo; i < hi; i++) used.add(i);
+        prev = [lo, hi];
       }
-      if (n >= 3) assert.equal(next, n);
+      assert.equal(used.size, n, `n=${n}: every variant is used by some tier`);
     }
-    assert.deepEqual(variantSlice(3, 0), [0, 1]);
-    assert.deepEqual(variantSlice(3, 1), [1, 2]);
-    assert.deepEqual(variantSlice(3, 2), [2, 3]);
-    assert.deepEqual(variantSlice(2, 0), [0, 1]);
-    assert.deepEqual(variantSlice(2, 2), [1, 2]);
+    assert.deepEqual(variantSlice(3, 0), [0, 2]);
+    assert.deepEqual(variantSlice(3, 1), [1, 3]);
+    assert.deepEqual(variantSlice(3, 2), [1, 3]);
+    assert.deepEqual(variantSlice(6, 0), [0, 2]);
+    assert.deepEqual(variantSlice(6, 2), [4, 6]);
+    assert.deepEqual(variantSlice(2, 0), [0, 2]);
     assert.deepEqual(variantSlice(1, 1), [0, 1]);
   });
 

@@ -1,8 +1,11 @@
 // Page feature: the language of the fixed interface texts (docs/game-design-v1.md, workstream mobile).
 // The select «Langue» of the header switches the texts marked in index.html (data-i18n: the text,
 // data-i18n-label: aria-label, data-i18n-title: title, data-i18n-placeholder: placeholder) between
-// French (web/i18n-fr.js, the default) and English (web/i18n-en.js). The generated texts (messages,
-// tool names, status lines) stay French: that limit is written in CONTRIBUTING.md. The choice is
+// French (web/i18n-fr.js, the default) and English (web/i18n-en.js). The palette (names, groups,
+// tooltips, help rows), the engine messages and the advisor titles are translated too (palette-text.js,
+// messages-text.js, advisors-model.js), the names of the zones and the extended buildings (zoning-model.js,
+// structures-model.js) and the news headlines (news-model.js); the other generated texts stay French, a limit
+// written in CONTRIBUTING.md. onLanguageChange lets those modules relabel without a reload. The choice is
 // kept in localStorage (per viewer, never shared); a browser that refuses storage keeps the page's
 // language for this visit only.
 import { FR } from "./i18n-fr.js";
@@ -27,6 +30,7 @@ const TOGGLE_KEYS = Object.freeze({
 const TEXT_NODE = 3;
 
 let current = DEFAULT_LANGUAGE; // the language of the last applyLanguage()
+const languageListeners = new Set(); // called after each applyLanguage(lang) with the language applied
 
 export function normalizeLanguage(value) {
   return LANGUAGES.includes(value) ? value : DEFAULT_LANGUAGE;
@@ -41,6 +45,35 @@ export function translate(key, lang = current) {
 // The text of a key in the language of the page.
 export function t(key) {
   return translate(key, current);
+}
+
+// The text of a key in `lang`, or `fallback` when that language has no such key (the palette uses it
+// for the names of tools a later engine adds: the French name the engine's catalog gives).
+export function translateOr(lang, key, fallback) {
+  const dict = DICTIONARIES[normalizeLanguage(lang)];
+  return Object.hasOwn(dict, key) ? dict[key] : fallback;
+}
+
+// The language the page shows (the last one applyLanguage applied).
+export function currentLanguage() {
+  return current;
+}
+
+// Calls listener(lang) after each applyLanguage(). A listener that throws is logged and the others
+// still run. Returns the function that unsubscribes.
+export function onLanguageChange(listener) {
+  languageListeners.add(listener);
+  return () => languageListeners.delete(listener);
+}
+
+function notifyLanguage(lang) {
+  for (const listener of [...languageListeners]) {
+    try {
+      listener(lang);
+    } catch (e) {
+      console.error("langue : un écouteur de changement de langue a échoué", e);
+    }
+  }
 }
 
 // The stored choice, or the default. A storage that throws (or is missing) gives the default.
@@ -91,6 +124,7 @@ export function applyLanguage(root, lang) {
       el.setAttribute(target, translate(el.getAttribute(marker), current));
     }
   }
+  notifyLanguage(current);
   return current;
 }
 

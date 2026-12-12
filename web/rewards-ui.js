@@ -8,6 +8,7 @@ import {
   statsLines, noteText, RULE_LABEL, ACCEPT_TEXT, REFUSE_TEXT,
 } from "./rewards-model.js";
 import { nameOf } from "./structures-model.js";
+import { currentLanguage } from "./i18n.js";
 
 let panel = null;
 let ui = null;
@@ -72,9 +73,10 @@ function build(api) {
   return { box, note, rewards, offers, stats, keys: {} };
 }
 
-// Rebuilds a list only when its data changed (the lists are not rebuilt on every frame). `render` gives the items.
+// Rebuilds a list only when its data or the page's language changed (the lists are not rebuilt on every frame).
+// `render` gives the items; the names of the buildings are read in the language at this render.
 function setList(list, keys, name, data, render) {
-  const key = JSON.stringify(data);
+  const key = JSON.stringify([currentLanguage(), data]);
   if (keys[name] === key) return;
   keys[name] = key;
   list.replaceChildren(...render(data));

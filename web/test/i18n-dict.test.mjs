@@ -6,6 +6,9 @@ import { readFileSync } from "node:fs";
 import { FR } from "../i18n-fr.js";
 import { EN } from "../i18n-en.js";
 import { LANGUAGES, DEFAULT_LANGUAGE } from "../i18n.js";
+import { PALETTE_TEXT_KEYS } from "../palette-text.js";
+import { ADVISOR_TITLE_KEYS } from "../advisors-model.js";
+import { NEWS_TEXT_KEYS } from "../news-model.js";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const TOGGLE_KEYS = ["play.play", "play.pause", "view3d.on", "view3d.off"];
@@ -39,9 +42,16 @@ test("every key marked in index.html and every toggle key exists in both languag
   }
 });
 
-test("every dictionary key is used: by index.html or by a toggle button", () => {
-  const used = new Set([...markedKeys(html), ...TOGGLE_KEYS]);
+test("every dictionary key is used: by index.html, a toggle button, the palette, the advisors or the news", () => {
+  const used = new Set([...markedKeys(html), ...TOGGLE_KEYS, ...PALETTE_TEXT_KEYS, ...ADVISOR_TITLE_KEYS, ...NEWS_TEXT_KEYS]);
   for (const key of Object.keys(FR)) assert.ok(used.has(key), `unused key: ${key}`);
+});
+
+test("the palette and advisor keys exist in both languages", () => {
+  for (const key of [...PALETTE_TEXT_KEYS, ...ADVISOR_TITLE_KEYS]) {
+    assert.ok(Object.hasOwn(FR, key), `missing in French: ${key}`);
+    assert.ok(Object.hasOwn(EN, key), `missing in English: ${key}`);
+  }
 });
 
 test("index.html has the language selector with French and English options", () => {
@@ -51,8 +61,15 @@ test("index.html has the language selector with French and English options", () 
   assert.match(html, /<html lang="fr">/);
 });
 
+// Texts that are the same word or symbol in both languages (listed, so a new one is a choice).
+const SAME_ON_PURPOSE = new Set([
+  "play.pause", "size.normal", "tool.bulldozer", "group.zones", "group.services", "group.terrain",
+  "group.requete", "advisor.finances",
+  "building.3", "building.36", "building.60", // Monument, Prison, Casino: the same word in English
+]);
+
 test("the English texts are not the French ones (no text left untranslated by mistake)", () => {
   const same = Object.keys(FR).filter((k) => FR[k] === EN[k] && !/^[\s\d×().…:-]*$/.test(FR[k]));
-  // "Chargement…" and words that are the same in both languages are allowed here; the list stays short.
-  assert.ok(same.length <= 2, `same text in both languages: ${same.join(", ")}`);
+  const left = same.filter((k) => !SAME_ON_PURPOSE.has(k));
+  assert.deepEqual(left, [], `same text in both languages: ${left.join(", ")}`);
 });
