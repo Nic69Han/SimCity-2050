@@ -7,6 +7,10 @@
 // DOM is in palette-dom.js and the game's tool calls in tools.js.
 import { FR } from "./i18n-fr.js";
 import { translateOr, currentLanguage } from "./i18n.js";
+import { ZONE_TEXT_KEYS, zoneLabel } from "./zoning-model.js";
+import { BUILDING_TEXT_KEYS, nameOf } from "./structures-model.js";
+import { KIND as ZONING_KIND } from "./tools-zoning.js";
+import { KIND as STRUCTURES_KIND } from "./tools-structures.js";
 
 // Engine tools with a name (the engine's tool keys), then the extra tools with a fixed name
 // (extra-tools.js: relief, water, transit, highways).
@@ -43,6 +47,8 @@ export const OTHER_GROUP = Object.freeze({ id: "autres", label: "Autres" });
 // Every key of the dictionaries the palette reads (the test i18n-dict.test.mjs checks them).
 export const PALETTE_TEXT_KEYS = Object.freeze([
   ...TOOL_KEYS.map((k) => `tool.${k}`),
+  ...ZONE_TEXT_KEYS, // the zones and the buildings are named by their modules (toolName)
+  ...BUILDING_TEXT_KEYS,
   ...[...TOOL_GROUPS, OTHER_GROUP].map((g) => `group.${g.id}`),
   "palette.size", "palette.shortcut", "palette.free", "palette.monthly", "palette.onHover",
   "palette.bySlope", "palette.perTile", "palette.perStation", "palette.hoverCost",
@@ -86,8 +92,19 @@ export function groupTitle(label, lang = "fr") {
   return group ? translateOr(lang, `group.${group.id}`, label) : label;
 }
 
-// The name of a catalog entry in `lang`: its dictionary name, else the name the catalog gave it.
+// The name of an entry of a tool module, in `lang`, from the module's own name function (a zone's
+// name, a building's name); undefined for the other entries.
+function moduleName(entry, lang) {
+  if (entry.kind === ZONING_KIND) return zoneLabel(entry.genre, entry.density, lang);
+  if (entry.kind === STRUCTURES_KIND) return nameOf(entry.genre, lang);
+  return undefined;
+}
+
+// The name of a catalog entry in `lang`: the module's name for a zone or a building, else its dictionary
+// name, else the name the catalog gave it. Zones and buildings are renamed on a language change.
 export function toolName(entry, lang = "fr") {
+  const named = moduleName(entry, lang);
+  if (named !== undefined) return named;
   return translateOr(lang, `tool.${entry.key}`, entry.label ?? entry.key);
 }
 

@@ -8,6 +8,7 @@ import { EN } from "../i18n-en.js";
 import { LANGUAGES, DEFAULT_LANGUAGE } from "../i18n.js";
 import { PALETTE_TEXT_KEYS } from "../palette-text.js";
 import { ADVISOR_TITLE_KEYS } from "../advisors-model.js";
+import { NEWS_TEXT_KEYS } from "../news-model.js";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const TOGGLE_KEYS = ["play.play", "play.pause", "view3d.on", "view3d.off"];
@@ -41,8 +42,8 @@ test("every key marked in index.html and every toggle key exists in both languag
   }
 });
 
-test("every dictionary key is used: by index.html, a toggle button, the palette or the advisors", () => {
-  const used = new Set([...markedKeys(html), ...TOGGLE_KEYS, ...PALETTE_TEXT_KEYS, ...ADVISOR_TITLE_KEYS]);
+test("every dictionary key is used: by index.html, a toggle button, the palette, the advisors or the news", () => {
+  const used = new Set([...markedKeys(html), ...TOGGLE_KEYS, ...PALETTE_TEXT_KEYS, ...ADVISOR_TITLE_KEYS, ...NEWS_TEXT_KEYS]);
   for (const key of Object.keys(FR)) assert.ok(used.has(key), `unused key: ${key}`);
 });
 
@@ -64,6 +65,7 @@ test("index.html has the language selector with French and English options", () 
 const SAME_ON_PURPOSE = new Set([
   "play.pause", "size.normal", "tool.bulldozer", "group.zones", "group.services", "group.terrain",
   "group.requete", "advisor.finances",
+  "building.3", "building.36", "building.60", // Monument, Prison, Casino: the same word in English
 ]);
 
 test("the English texts are not the French ones (no text left untranslated by mistake)", () => {

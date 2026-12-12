@@ -4,6 +4,10 @@
 //
 // The engine's catalog (City.structure_catalog): records of RECORD_LENGTH integers
 // [genre, width, height, cost, upkeep, flags, radius, effect].
+//
+// The names of the genres are translated (keys building.<genre> in i18n-fr.js and i18n-en.js); the
+// tables below are the French fallback. The other texts of the page stay French (CONTRIBUTING.md).
+import { translateOr, currentLanguage } from "./i18n.js";
 
 export const RECORD_LENGTH = 8;
 // Most catalog records read in one go: a bounded loop, whatever the engine sends.
@@ -58,10 +62,20 @@ export function readStructureRules(city) {
   return supportsStructures(city) ? Boolean(city.structure_rules()) : false;
 }
 
-// French name of a genre; an unknown genre (a later engine) gets its number.
-export function nameOf(genre) {
-  return NAMES[genre] ?? SERVICE_NAMES[genre] ?? ENERGY_NAMES[genre] ?? REWARD_NAMES[genre] ?? SPECIAL_NAMES[genre] ??
-    `Bâtiment n° ${genre}`;
+// The French names of every named genre, the fallback of the dictionaries (keys building.<genre>).
+const FRENCH_NAMES = Object.freeze({ ...NAMES, ...SERVICE_NAMES, ...ENERGY_NAMES, ...REWARD_NAMES, ...SPECIAL_NAMES });
+
+// The dictionary keys of the named genres (the palette checks they exist in both languages).
+export const BUILDING_TEXT_KEYS = Object.freeze([
+  ...Object.keys(FRENCH_NAMES).map((g) => `building.${g}`),
+  "building.unknown",
+]);
+
+// Name of a genre in `lang` (default: the page's language). An unknown genre (a later engine) gets its
+// number after the unknown-genre prefix, in that language.
+export function nameOf(genre, lang = currentLanguage()) {
+  if (!Object.hasOwn(FRENCH_NAMES, genre)) return `${translateOr(lang, "building.unknown", "Bâtiment n°")} ${genre}`;
+  return translateOr(lang, `building.${genre}`, FRENCH_NAMES[genre]);
 }
 
 // Decodes the catalog records into { genre, width, height, cost, upkeep, flags, radius, effect }.
