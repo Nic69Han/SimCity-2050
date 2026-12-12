@@ -4,6 +4,10 @@
 //
 // The engine's statistics (City.density_stats): Int32Array [légères, moyennes, denses, fermes,
 // emplois_agricoles], see STAT_COUNT below.
+//
+// The names of the zones are translated (keys zone.<letter>.<density> in i18n-fr.js and i18n-en.js); the
+// French names below are the fallback. The statistics and the notes stay French (CONTRIBUTING.md).
+import { translateOr, currentLanguage } from "./i18n.js";
 
 // The engine methods of the zoning by density. Without all of them there is no zoning tool at all.
 export const METHODS = Object.freeze([
@@ -62,9 +66,19 @@ export function zoneId(genre, density) {
   return `zoning:${genreInfo(genre).letter}:${densityInfo(density).key}`;
 }
 
-/** French label of a zone, e.g. "Résidentiel léger". */
-export function zoneLabel(genre, density) {
-  return `${genreInfo(genre).name} ${densityInfo(density).adjective}`;
+/** Dictionary key of a zone's name, e.g. "zone.r.leger". */
+export function zoneTextKey(genre, density) {
+  return `zone.${genreInfo(genre).letter}.${densityInfo(density).key}`;
+}
+
+/** The dictionary keys of the nine zones (the palette checks they exist in both languages). */
+export const ZONE_TEXT_KEYS = Object.freeze(
+  GENRES.flatMap((g) => DENSITIES.map((d) => zoneTextKey(g.genre, d.density))),
+);
+
+/** Name of a zone in `lang` (default: the page's language), e.g. "Résidentiel léger" in French. */
+export function zoneLabel(genre, density, lang = currentLanguage()) {
+  return translateOr(lang, zoneTextKey(genre, density), `${genreInfo(genre).name} ${densityInfo(density).adjective}`);
 }
 
 // A count as the page shows it: a non-negative integer, 0 for anything else.

@@ -11,6 +11,7 @@
 
 import { formatInt } from "./budget-text.js";
 import { nameOf } from "./structures-model.js";
+import { translateOr, currentLanguage } from "./i18n.js";
 
 // The engine methods of the energy. Without all of them there is no energy panel.
 export const METHODS = Object.freeze(["energy_rules", "set_energy_rules", "energy_stats", "power_plants"]);
@@ -25,7 +26,9 @@ export const MAX_PLANTS = 256;
 // The age of a plant is shown in whole years.
 export const MONTHS_PER_YEAR = 12;
 
-// The two classic plants (not in the structures catalog): coal and nuclear.
+// The two classic plants (not in the structures catalog): coal and nuclear. Their English names are the
+// palette's tool names (tool.coal_power, tool.nuclear_power); CLASSIC_NAMES is the French fallback.
+const CLASSIC_KEYS = Object.freeze({ 0: "tool.coal_power", 1: "tool.nuclear_power" });
 const CLASSIC_NAMES = Object.freeze({ 0: "Centrale à charbon", 1: "Centrale nucléaire" });
 
 export const NO_PLANTS_TEXT = "Aucune centrale posée.";
@@ -84,9 +87,10 @@ export function ageYears(ageMonths) {
   return Math.floor(count(ageMonths) / MONTHS_PER_YEAR);
 }
 
-/** The French name of a plant: the classic two, else the structures catalog name of its genre. */
-export function plantName(genre) {
-  return CLASSIC_NAMES[genre] ?? nameOf(genre);
+/** The name of a plant in `lang` (default: the page's language): the classic two, else the catalog name of its genre. */
+export function plantName(genre, lang = currentLanguage()) {
+  if (Object.hasOwn(CLASSIC_NAMES, genre)) return translateOr(lang, CLASSIC_KEYS[genre], CLASSIC_NAMES[genre]);
+  return nameOf(genre, lang);
 }
 
 /** A power in powered tiles (French): "400 tuiles"; one tile or none is the singular "tuile". */

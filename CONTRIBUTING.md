@@ -118,10 +118,12 @@ Exemple : la règle « Autoroutes » du jalon v0.13. Chaque étape est un chanti
 
 * Les **textes générés** restent en français, sauf ce qui est traduit : les textes fixes de `index.html`, les
   libellés Lecture et Vue 3D, les noms et groupes de la palette (outils moteur et outils étendus à nom fixe, prix
-  « gratuit », info-bulles, aide clavier), les 61 messages du moteur et les titres des conseillers. Restent en
-  français : les noms des zones et des bâtiments étendus (générés par leurs modèles), les indices des outils eau,
-  les motifs de refus (`resultMessage`), les libellés du journal (« Important », « Voir sur la carte »), les
-  textes des panneaux construits par le code, les diagnostics des conseillers et les sons.
+  « gratuit », info-bulles, aide clavier), les noms des **zones** et des **bâtiments étendus** (clés `zone.*` et
+  `building.*`, y compris les deux centrales classiques), les 61 messages du moteur, les titres des conseillers et
+  les titres du bandeau d'actualités (clés `news.*`). Restent en français : les indices des outils eau, les motifs
+  de refus (`resultMessage`), les libellés du journal (« Important », « Voir sur la carte »), les textes des
+  panneaux construits par le code (y compris les mots qui entourent un nom : statuts des récompenses, « âge »,
+  « puissance », « tuiles »), les diagnostics des conseillers et les sons.
 * Un **nouveau texte fixe** doit avoir sa clé dans les deux dictionnaires ; le test `web/test/i18n-dict.test.mjs`
   échoue sinon.
 * **Ajouter un outil traduit.** (1) Un outil du moteur : sa clé dans `ENGINE_TOOL_KEYS` de `web/palette-text.js`, et
@@ -130,4 +132,8 @@ Exemple : la règle « Autoroutes » du jalon v0.13. Chaque étape est un chanti
   (`web/tools-*.js`). (2) Un groupe : `group.<id>` dans les deux dictionnaires ; son libellé français reste son
   identifiant stocké, ne le changez pas. (3) Un outil sans clé traduite garde le nom que lui donne le catalogue,
   sans erreur. `web/test/palette-text.test.mjs` vérifie que les clés existent dans les deux langues.
+* **Ajouter une zone ou un bâtiment étendu.** Le nom vient du module (`zoneLabel` dans `web/zoning-model.js`,
+  `nameOf` dans `web/structures-model.js`) : une zone a sa clé `zone.<lettre>.<densité>`, un genre de bâtiment sa
+  clé `building.<genre>`, dans les deux dictionnaires, et son nom français dans la table de son module (le repli).
+  `web/test/names-i18n.test.mjs` vérifie que chaque genre a un nom dans les deux langues.
 * Le **zoom du mobile** est un zoom CSS de la carte 2D (`web/touch.js`) ; la vue 3D garde sa caméra.

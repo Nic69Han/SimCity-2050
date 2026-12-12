@@ -86,10 +86,20 @@ relecture.
   journalisé, les autres s'exécutent). Tests : `web/test/palette-text.test.mjs`, `palette-dom.test.mjs` (faux DOM),
   `i18n-lang.test.mjs`, `messages.test.mjs` (messages en anglais), `i18n-dict.test.mjs` (clés des deux langues),
   et `web/e2e/finish.test.mjs` (titre de groupe et nom d'outil en anglais, puis en français).
-  Limites restées en français : noms des zones et des bâtiments étendus (générés par leurs modèles), coûts
-  « par tuile » des pompes et conduites, indices des outils eau (« glisser pour poser une ligne »), motifs de refus
-  du survol et des actions (`resultMessage`), libellés du journal (« Important », « Voir sur la carte »), titres
-  des panneaux construits par le code, diagnostics des conseillers, sons.
+  Noms traduits (suite) : les **zones** (clés `zone.<lettre>.<densité>`, neuf) et les **bâtiments étendus** (clés
+  `building.<genre>`, les 34 genres des tables de `web/structures-model.js`) ; `nameOf(genre, lang)` et
+  `zoneLabel(genre, densité, lang)` prennent la langue (défaut : celle de la page), la palette les relit au
+  changement de langue (`toolName`), le bilan de l'énergie reprend les noms `tool.coal_power` et `tool.nuclear_power`
+  pour les deux centrales classiques, et le bandeau d'actualités (`web/news-model.js`) garde des enregistrements
+  qu'il écrit à l'affichage (clés `news.*`), donc suit la langue au redessin. Tests : `web/test/names-i18n.test.mjs`
+  (chaque genre a un nom français et un anglais, les zones dans les deux langues, relabellisation) et
+  `web/e2e/finish.test.mjs` (un nom de bâtiment en anglais, puis en français).
+  Limites restées en français : coûts « par tuile » des pompes et conduites, indices des outils eau (« glisser
+  pour poser une ligne »), motifs de refus du survol et des actions (`resultMessage`), libellés du journal
+  (« Important », « Voir sur la carte »), titres des panneaux construits par le code, et les textes des panneaux
+  qui entourent les noms (statuts « Débloquée — à poser », « Verrouillée », « Posée » ; « âge », « puissance »,
+  « tuiles » des centrales ; « Satisfaction », « Recette » ; titres et libellés des outils Zonage et Bâtiments),
+  diagnostics des conseillers, sons.
 * e2e : `web/e2e/challenges.test.mjs`, `web/e2e/share.test.mjs`, `web/e2e/finish.test.mjs` (anglais, clavier).
 
 ## Équilibrage des défis

@@ -3,8 +3,9 @@
 // data-i18n-label: aria-label, data-i18n-title: title, data-i18n-placeholder: placeholder) between
 // French (web/i18n-fr.js, the default) and English (web/i18n-en.js). The palette (names, groups,
 // tooltips, help rows), the engine messages and the advisor titles are translated too (palette-text.js,
-// messages-text.js, advisors-model.js); the other generated texts stay French, a limit written in
-// CONTRIBUTING.md. onLanguageChange lets those modules relabel without a reload. The choice is
+// messages-text.js, advisors-model.js), the names of the zones and the extended buildings (zoning-model.js,
+// structures-model.js) and the news headlines (news-model.js); the other generated texts stay French, a limit
+// written in CONTRIBUTING.md. onLanguageChange lets those modules relabel without a reload. The choice is
 // kept in localStorage (per viewer, never shared); a browser that refuses storage keeps the page's
 // language for this visit only.
 import { FR } from "./i18n-fr.js";

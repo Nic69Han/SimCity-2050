@@ -1,10 +1,17 @@
 // The news ticker's words (web/news-model.js): the headlines of a change of snapshot, the bounded queue and the latest headline.
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { headlines, pushHeadlines, latestHeadline, MAX_HEADLINES, OFFER_PHRASES, TEXT, POPULATION_STEP } from "../news-model.js";
+import {
+  headlines as headlineRecords, textOf, pushHeadlines, latestHeadline, MAX_HEADLINES, OFFER_PHRASES, TEXT,
+  POPULATION_STEP, NEWS_TEXT_KEYS,
+} from "../news-model.js";
+import { FR } from "../i18n-fr.js";
+import { EN } from "../i18n-en.js";
 
 // Narrow no-break spaces read as plain spaces in the expected texts.
 const norm = (list) => list.map((s) => s.replace(/[  ]/g, " "));
+// The headlines of a change as texts (the records of news-model.js, rendered in `lang`).
+const headlines = (prev, next, lang = "fr") => headlineRecords(prev, next).map((h) => textOf(h, lang));
 const snap = (over = {}) => ({
   year: 1900, population: 0, funds: 20000, rewardsUnlocked: [], offersProposed: [], powerShortage: false, ...over,
 });
@@ -114,6 +121,43 @@ describe("the queue of headlines", () => {
 
   test("the latest headline: the last one, or \"\" for an empty queue", () => {
     assert.equal(latestHeadline([]), "");
-    assert.equal(latestHeadline(["a", "b"]), "b");
+    assert.equal(latestHeadline([{ kind: "year", value: 1912 }, { kind: "broke", value: null }]), "La ville est dans le rouge");
+  });
+
+  test("the queue is records: the ticker reads each headline in the language asked, at display time", () => {
+    const queue = pushHeadlines([], headlineRecords(snap(), snap({ rewardsUnlocked: [51] })));
+    assert.equal(latestHeadline([]), "");
+    assert.equal(latestHeadline(queue), "Récompense débloquée : Hôtel de ville", "the page's language (French)");
+    assert.equal(latestHeadline(queue, "en"), "Reward unlocked: City hall", "the same record, in English");
+  });
+});
+
+describe("the headlines in English", () => {
+  test("each kind has an English text, the numbers keep their format", () => {
+    assert.equal(norm([textOf({ kind: "year", value: 1912 }, "en")])[0], "New year: 1912");
+    assert.equal(norm([textOf({ kind: "population", value: 10000 }, "en")])[0], "The city passes 10 000 inhabitants!");
+    assert.equal(textOf({ kind: "reward", value: 51 }, "en"), "Reward unlocked: City hall");
+    assert.equal(textOf({ kind: "offer", value: 60 }, "en"), "A developer proposes a casino");
+    assert.equal(textOf({ kind: "offer", value: 61 }, "en"), "A developer proposes a state prison");
+    assert.equal(textOf({ kind: "broke", value: null }, "en"), "The city is in the red");
+    assert.equal(textOf({ kind: "powerOut", value: null }, "en"), "The city is short of power");
+  });
+
+  test("an unknown genre keeps its number in English too", () => {
+    assert.equal(textOf({ kind: "reward", value: 99 }, "en"), "Reward unlocked: Building no. 99");
+  });
+
+  test("the changes of a city give the same headlines in both languages, in the same order", () => {
+    const prev = snap({ year: 1911, funds: 5, powerShortage: false });
+    const next = snap({ year: 1912, funds: -1, powerShortage: true });
+    assert.deepEqual(headlines(prev, next, "en"), ["New year: 1912", "The city is in the red", "The city is short of power"]);
+    assert.deepEqual(headlines(prev, next, "fr"), ["Nouvelle année : 1912", "La ville est dans le rouge", "La ville manque d'électricité"]);
+  });
+
+  test("every headline word of NEWS_TEXT_KEYS is in both dictionaries", () => {
+    for (const key of NEWS_TEXT_KEYS) {
+      assert.ok(Object.hasOwn(FR, key), `French: ${key}`);
+      assert.ok(Object.hasOwn(EN, key), `English: ${key}`);
+    }
   });
 });
