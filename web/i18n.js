@@ -1,8 +1,10 @@
 // Page feature: the language of the fixed interface texts (docs/game-design-v1.md, workstream mobile).
 // The select «Langue» of the header switches the texts marked in index.html (data-i18n: the text,
 // data-i18n-label: aria-label, data-i18n-title: title, data-i18n-placeholder: placeholder) between
-// French (web/i18n-fr.js, the default) and English (web/i18n-en.js). The generated texts (messages,
-// tool names, status lines) stay French: that limit is written in CONTRIBUTING.md. The choice is
+// French (web/i18n-fr.js, the default) and English (web/i18n-en.js). The palette (names, groups,
+// tooltips, help rows), the engine messages and the advisor titles are translated too (palette-text.js,
+// messages-text.js, advisors-model.js); the other generated texts stay French, a limit written in
+// CONTRIBUTING.md. onLanguageChange lets those modules relabel without a reload. The choice is
 // kept in localStorage (per viewer, never shared); a browser that refuses storage keeps the page's
 // language for this visit only.
 import { FR } from "./i18n-fr.js";

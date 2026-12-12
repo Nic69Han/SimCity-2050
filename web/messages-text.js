@@ -1,6 +1,7 @@
-// French text of the game messages (presentation only, ARCHITECTURE.md rule 5). One sentence per
-// MESSAGE_* constant of crates/micropolis-core/src/message.rs (= reference/micropolis-cpp/text.h),
-// keyed by its number. The engine sends only the number; the page translates it here.
+// Text of the game messages, in French (MESSAGE_TEXT, the default) and English (MESSAGE_TEXT_EN), presentation
+// only (ARCHITECTURE.md rule 5). One sentence per MESSAGE_* constant of
+// crates/micropolis-core/src/message.rs (= reference/micropolis-cpp/text.h), keyed by its number. The engine
+// sends only the number; the page translates it here.
 // A number this table does not know (a newer engine) gets a generic sentence: see messageText.
 
 export const MESSAGE_TEXT = Object.freeze({
