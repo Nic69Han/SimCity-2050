@@ -261,14 +261,9 @@ impl Simulation {
     pub fn vulnerable(&self, tem: i32) -> bool {
         let tem2 = tem & i32::from(LOMASK);
 
-        if tem2 < i32::from(RESBASE)
+        !(tem2 < i32::from(RESBASE)
             || tem2 > i32::from(LASTZONE)
-            || (tem & i32::from(ZONEBIT)) != 0
-        {
-            return false;
-        }
-
-        true
+            || (tem & i32::from(ZONEBIT)) != 0)
     }
 
     /// `makeFlood()`: floods one floodable tile next to a river edge. Gives up

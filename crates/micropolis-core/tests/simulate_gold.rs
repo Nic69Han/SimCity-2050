@@ -423,8 +423,8 @@ fn set_valves_matches_original() {
             s.total_pop_last,
             s.valve_flag as i32
         );
-        for i in 1..=17 {
-            line.push_str(&format!(" {}", s.misc_hist[i]));
+        for v in &s.misc_hist[1..=17] {
+            line.push_str(&format!(" {v}"));
         }
         got.push(line);
     }
