@@ -111,7 +111,8 @@ function finish(result) {
   state.running = null;
 }
 
-// Once per game month: the snapshot is judged when its month is not the last one judged.
+// A reach challenge is judged on every redraw (the population is recounted piecemeal after a month change: a low reading
+// can only delay a win); a hold challenge once per game month, when its month is not the last one judged.
 function track(api) {
   const run = state.running;
   if (api.game().id !== run.gameId) {
@@ -120,7 +121,7 @@ function track(api) {
     return;
   }
   const month = readMonthIndex(api.city());
-  if (!isDue(run.last, { monthIndex: month })) return;
+  if (run.challenge.kind === "hold" && !isDue(run.last, { monthIndex: month })) return;
   run.snapshot = readSnapshot(api.city());
   run.last = month;
   const verdict = evaluate(run.challenge, run.start, run.snapshot);

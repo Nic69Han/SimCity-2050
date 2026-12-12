@@ -55,7 +55,7 @@ globalThis.Event ??= class { constructor(type) { this.type = type; } };
 class TimedCity extends MockCity {
   now = 1900 * MONTHS_PER_YEAR;
   pop = 0;
-  money = 1000;
+  money = 1000000;
   reads = 0;
   year() { return Math.floor(this.now / MONTHS_PER_YEAR); }
   month() { return this.now % MONTHS_PER_YEAR; }
@@ -148,8 +148,8 @@ describe("starting", () => {
     assert.deepEqual(page.loads, ["sample:haight"]);
     assert.equal(nodes.city.value, "haight");
     assert.equal(running(panel).hidden, false);
-    assert.match(running(panel).textContent, /Une année sans faillite/u);
-    assert.match(running(panel).textContent, /Fonds : 1\s?000 \$/u);
+    assert.match(running(panel).textContent, /Une année sans perdre d'argent/u);
+    assert.match(running(panel).textContent, /Fonds : 1\s?000\s?000 \$/u);
     assert.match(running(panel).textContent, /Il reste 1 an\./u);
   });
 
@@ -209,9 +209,9 @@ describe("progress and verdicts", () => {
 
   test("the time left and the figures follow the months", () => {
     buttonOf(env.panel, "first-year").click();
-    city.money = 777;
+    city.money = 998000;
     month(5);
-    assert.match(running(env.panel).textContent, /Fonds : 777 \$/u);
+    assert.match(running(env.panel).textContent, /Fonds : 998\s?000 \$/u);
     assert.match(running(env.panel).textContent, /Il reste 7 mois\./u);
   });
 
@@ -220,15 +220,15 @@ describe("progress and verdicts", () => {
     month(11);
     assert.equal(status(env.panel), "");
     month(1);
-    assert.match(status(env.panel), /^Défi gagné : « Une année sans faillite » en 1 an\.$/u);
+    assert.match(status(env.panel), /^Défi gagné : « Une année sans perdre d'argent » en 1 an\.$/u);
     assert.equal(running(env.panel).hidden, true);
     assert.match(env.panel.textContent, /Meilleur : gagné en 1 an/u);
   });
 
-  test("a hold challenge is lost as soon as the funds run out", () => {
+  test("a hold challenge is lost as soon as the funds fall below the target", () => {
     buttonOf(env.panel, "first-year").click();
     month(3);
-    city.money = -5;
+    city.money = 994999;
     month(1);
     assert.match(status(env.panel), /^Défi perdu/u);
     assert.equal(running(env.panel).hidden, true);
@@ -239,9 +239,9 @@ describe("progress and verdicts", () => {
     buttonOf(env.panel, "new-town").click();
     month(10);
     assert.equal(status(env.panel), "");
-    city.pop = 10000;
+    city.pop = 8000;
     month(1);
-    assert.match(status(env.panel), /^Défi gagné : « Une ville neuve de 10 000 habitants » en 11 mois\.$/u);
+    assert.match(status(env.panel), /^Défi gagné : « Une ville neuve de 8 000 habitants » en 11 mois\.$/u);
   });
 
   test("a reach challenge is lost when the deadline passes", () => {
@@ -260,14 +260,31 @@ describe("progress and verdicts", () => {
     assert.match(status(env.panel), /^Défi gagné : « Toutes les récompenses/u);
   });
 
-  test("the engine is judged once per game month, not at every redraw", () => {
-    buttonOf(env.panel, "new-town").click();
+  test("a hold challenge is judged once per game month, a reach challenge on every redraw", () => {
+    buttonOf(env.panel, "first-year").click();
     month(1);
     const before = city.reads;
+    city.money = 994000; // a break inside the month waits for the next month
     for (let i = 0; i < 20; i++) env.api.redraw();
     assert.equal(city.reads, before, "no new reading inside the same month");
+    assert.equal(status(env.panel), "");
     month(1);
-    assert.ok(city.reads > before);
+    assert.match(status(env.panel), /^Défi perdu/u);
+    buttonOf(env.panel, "new-town").click();
+    const start = city.reads;
+    for (let i = 0; i < 5; i++) env.api.redraw();
+    assert.ok(city.reads >= start + 5, "read at every redraw");
+  });
+
+  test("a reach win seen in the middle of a month counts at once (the population is recounted piecemeal)", () => {
+    buttonOf(env.panel, "new-town").click();
+    month(1);
+    city.pop = 0; // the recount of the new month begins low
+    env.api.redraw();
+    assert.equal(status(env.panel), "");
+    city.pop = 9000;
+    env.api.redraw(); // same month
+    assert.match(status(env.panel), /^Défi gagné/u);
   });
 
   test("loading another city abandons the challenge", () => {
