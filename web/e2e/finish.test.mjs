@@ -26,14 +26,18 @@ describe("v1.0 finish", () => {
       // the palette: the first group's title and the road's name follow the language too
       const groupName = page.locator("#palette .tool-group-name").first();
       const roadName = page.locator("#palette button[data-tool='road'] .tool-name");
+      // a building name (the extended buildings' genre 1, the urban park) follows the language too
+      const parkName = page.locator("#palette button[data-tool='structure_1'] .tool-name");
       await pollUntil(async () => (await groupName.textContent())?.trim() === "Networks", "the English group title");
       await pollUntil(async () => (await roadName.textContent())?.trim() === "Road", "the English tool label");
+      await pollUntil(async () => (await parkName.textContent())?.trim() === "Urban park", "the English building name");
       await page.reload();
       await pollUntil(async () => (await page.locator("#save").textContent()).trim() === "Save", "English kept on reload");
       await page.locator("#language").selectOption("fr");
       await pollUntil(async () => (await page.locator("#save").textContent()).trim() === "Enregistrer", "French again");
       await pollUntil(async () => (await groupName.textContent())?.trim() === "Réseaux", "the French group title again");
       await pollUntil(async () => (await roadName.textContent())?.trim() === "Route", "the French tool label again");
+      await pollUntil(async () => (await parkName.textContent())?.trim() === "Parc urbain", "the French building name again");
       assertNoErrors(errors);
     } finally {
       await close();
