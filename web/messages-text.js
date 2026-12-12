@@ -67,8 +67,79 @@ export const MESSAGE_TEXT = Object.freeze({
   61: "Sécheresse : la croissance ralentit et les pompes donnent moins d'eau.",
 });
 
-/** The French sentence of message `number`; a generic one for a number the table does not know. */
-export function messageText(number) {
-  if (Object.hasOwn(MESSAGE_TEXT, number)) return MESSAGE_TEXT[number];
+// English text of the same messages (presentation only). Same numbers, same order; the test
+// messages-en.test.mjs checks that every French number has an English sentence.
+export const MESSAGE_TEXT_EN = Object.freeze({
+  1: "More residential zones are needed.",
+  2: "More commercial zones are needed.",
+  3: "More industrial zones are needed.",
+  4: "More roads are needed.",
+  5: "The rail network is insufficient.",
+  6: "Build a power plant.",
+  7: "The residents want a stadium.",
+  8: "Industry wants a seaport.",
+  9: "Commerce wants an airport.",
+  10: "Pollution is very high.",
+  11: "Crime is very high.",
+  12: "Frequent traffic jams are reported.",
+  13: "The residents want a fire station.",
+  14: "The residents want a police station.",
+  15: "Power outages are reported: check the energy map.",
+  16: "The residents are unhappy: the tax rate is too high.",
+  17: "Roads are deteriorating for lack of funding.",
+  18: "The fire stations need funding.",
+  19: "The police stations need funding.",
+  20: "Fire reported!",
+  21: "A monster has been sighted!!",
+  22: "A tornado is reported!!",
+  23: "A major earthquake is reported!!!",
+  24: "A plane has crashed!",
+  25: "A shipwreck is reported!",
+  26: "A train has derailed!",
+  27: "A helicopter has crashed!",
+  28: "The unemployment rate is high.",
+  29: "YOUR CITY IS BANKRUPT!",
+  30: "A firebombing is reported!",
+  31: "More parks are needed.",
+  32: "An explosion is detected!",
+  33: "Not enough funds to build that.",
+  34: "The area must be cleared first.",
+  35: "The population has reached 2,000.",
+  36: "The population has reached 10,000.",
+  37: "The population has reached 50,000.",
+  38: "The population has reached 100,000.",
+  39: "The population has reached 500,000.",
+  40: "Power outages: build another power plant.",
+  41: "Very heavy traffic is reported.",
+  42: "A flood is reported!!",
+  43: "A nuclear power plant core meltdown is reported!!!",
+  44: "Riots are breaking out in the streets!!",
+  45: "A new city has been created.",
+  46: "The saved city has been restored.",
+  47: "Scenario won!",
+  48: "Scenario lost.",
+  49: "About SimCity 2050.",
+  50: "Scenario: Dullsville.",
+  51: "Scenario: San Francisco.",
+  52: "Scenario: Hamburg.",
+  53: "Scenario: Bern.",
+  54: "Scenario: Tokyo.",
+  55: "Scenario: Detroit.",
+  56: "Scenario: Boston.",
+  57: "Scenario: Rio de Janeiro.",
+  58: "A deal with a neighbouring city has been broken: the city can no longer supply it.",
+  59: "A UFO crossed the city, leaving ruins behind!",
+  60: "A meteorite has fallen on the city!",
+  61: "Drought: growth slows and the pumps deliver less water.",
+});
+
+/**
+ * The sentence of message `number` in `lang` ("fr" by default, "en"); a generic one for a number the
+ * table does not know. A language without a table gets the French sentence.
+ */
+export function messageText(number, lang = "fr") {
+  const table = lang === "en" ? MESSAGE_TEXT_EN : MESSAGE_TEXT;
+  if (Object.hasOwn(table, number)) return table[number];
+  if (lang === "en") return `Engine message no. ${number}.`;
   return `Message du moteur n° ${number}.`;
 }

@@ -68,6 +68,8 @@ export const TRANSIT_WAIT_URGENT = 80;
 const TITLES = { finances: "Finances", security: "Sécurité", planning: "Urbanisme", environment: "Environnement" };
 /** Display order on equal severity. */
 export const ORDER = ["finances", "security", "planning", "environment"];
+/** The dictionary key of each advisor's title (i18n-fr.js, i18n-en.js): advisor.<id>. */
+export const ADVISOR_TITLE_KEYS = Object.freeze(ORDER.map((id) => `advisor.${id}`));
 
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
