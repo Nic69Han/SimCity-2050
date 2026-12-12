@@ -46,6 +46,37 @@ describe("the table", () => {
   });
 });
 
+describe("the balanced targets and the warmup", () => {
+  test("the ids, so that results stored for a renamed challenge are ignored", () => {
+    assert.deepEqual(CHALLENGES.map((c) => c.id), [
+      "first-year", "pop-12000", "treasury-20", "clean-air", "all-rewards", "power-ok", "new-town", "approval-85",
+    ]);
+  });
+
+  test("the warmup is 0 by default and 12 months for the pollution and approval challenges", () => {
+    for (const c of CHALLENGES) assert.equal(c.warmup, ["clean-air", "approval-85"].includes(c.id) ? 12 : 0, c.id);
+  });
+
+  test("the challenges of the extended rules switch the buildings on first", () => {
+    for (const id of ["all-rewards", "power-ok"]) assert.equal(byId(id).enable[0], "set_structure_rules", id);
+  });
+
+  test("a reach challenge is not won during the warmup, even with the conditions met, and is won right after", () => {
+    const c = byId("clean-air");
+    const start = { monthIndex: 100 };
+    const ok = { pollution: 30, population: 150000 };
+    assert.equal(evaluate(c, start, { ...ok, monthIndex: 100 }), RESULTS.RUNNING);
+    assert.equal(evaluate(c, start, { ...ok, monthIndex: 111 }), RESULTS.RUNNING);
+    assert.equal(evaluate(c, start, { ...ok, monthIndex: 112 }), RESULTS.WON);
+  });
+
+  test("the warmup never delays a loss at the deadline", () => {
+    const c = byId("approval-85");
+    const bad = { approval: 10, population: 1, monthIndex: deadlineMonths(c) };
+    assert.equal(evaluate(c, { monthIndex: 0 }, bad), RESULTS.LOST);
+  });
+});
+
 describe("the snapshot", () => {
   test("reads the base methods of an engine", () => {
     const s = readSnapshot(new MockCity(1));
@@ -112,9 +143,9 @@ describe("conditions", () => {
 
   test("all conditions must hold", () => {
     const c = byId("clean-air");
-    assert.equal(conditionsMet(c, { pollution: 10, population: 70000 }), true);
-    assert.equal(conditionsMet(c, { pollution: 10, population: 100 }), false);
-    assert.equal(conditionsMet(c, { pollution: 40, population: 70000 }), false);
+    assert.equal(conditionsMet(c, { pollution: 40, population: 120000 }), true);
+    assert.equal(conditionsMet(c, { pollution: 40, population: 100 }), false);
+    assert.equal(conditionsMet(c, { pollution: 60, population: 120000 }), false);
   });
 });
 
@@ -144,8 +175,10 @@ describe("every challenge: won, lost, running", () => {
     });
 
     if (c.kind === "reach") {
-      test(`${c.id}: won as soon as the conditions hold`, () => {
-        assert.equal(evaluate(c, start, meeting(c, early)), RESULTS.WON);
+      test(`${c.id}: won as soon as the conditions hold (after the warmup)`, () => {
+        const ready = start.monthIndex + c.warmup;
+        assert.equal(evaluate(c, start, meeting(c, ready)), RESULTS.WON);
+        if (c.warmup > 0) assert.equal(evaluate(c, start, meeting(c, ready - 1)), RESULTS.RUNNING, "not during the warmup");
         assert.equal(evaluate(c, start, meeting(c, last)), RESULTS.WON, "also at the deadline");
       });
       test(`${c.id}: lost at the deadline without the conditions, running one month before`, () => {
@@ -185,7 +218,7 @@ describe("best results", () => {
   test("parseBest keeps good entries of known ids only", () => {
     const text = JSON.stringify({
       "first-year": { result: "won", months: 12 },
-      "pop-50000": { result: "lost", months: 3 },
+      "pop-12000": { result: "lost", months: 3 },
       unknown: { result: "won", months: 1 },
       "clean-air": { result: "won", months: -1 },
       "new-town": { result: "maybe", months: 1 },
@@ -193,7 +226,7 @@ describe("best results", () => {
     });
     assert.deepEqual(parseBest(text), {
       "first-year": { result: "won", months: 12 },
-      "pop-50000": { result: "lost", months: 3 },
+      "pop-12000": { result: "lost", months: 3 },
     });
   });
 
@@ -251,14 +284,14 @@ describe("French texts", () => {
 
   test("goal, progress, remaining time, results, best", () => {
     const c = byId("clean-air");
-    assert.match(goalText(c), /Pollution moyenne : au plus 30 ; Population : au moins 60\s?000, en 15 ans au plus/u);
+    assert.match(goalText(c), /Pollution moyenne : au plus 45 ; Population : au moins 100\s?000, en 5 ans au plus/u);
     assert.match(goalText(byId("first-year")), /pendant 1 an$/u);
     assert.deepEqual(progressLines(c, { pollution: 41, population: null }), [
       "Pollution moyenne : 41", "Population : inconnu",
     ]);
     assert.equal(remainingText(byId("first-year"), { monthIndex: 0 }, { monthIndex: 5 }), "Il reste 7 mois.");
-    assert.match(resultText(c, RESULTS.WON, 30), /^Défi gagné : « Pollution moyenne sous 30 » en 2 ans et 6 mois\.$/u);
-    assert.match(resultText(c, RESULTS.LOST, 180), /délai est dépassé/u);
+    assert.match(resultText(c, RESULTS.WON, 30), /^Défi gagné : « Pollution moyenne sous 45 » en 2 ans et 6 mois\.$/u);
+    assert.match(resultText(c, RESULTS.LOST, 60), /délai est dépassé/u);
     assert.match(resultText(byId("first-year"), RESULTS.LOST, 3), /n'a pas tenu/u);
     assert.equal(bestText(undefined), "Pas encore tenté");
     assert.equal(bestText({ result: "won", months: 12 }), "Meilleur : gagné en 1 an");

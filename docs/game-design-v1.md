@@ -8,9 +8,9 @@ de sauvegarde ; comparaisons C++ inchangées.
 
 ## Ce que voit le joueur
 * **Défis** (à la place des scénarios du jeu d'origine, dont les fichiers ne sont pas dans le dépôt) : un menu
-  « Défis » propose des objectifs datés sur une ville d'exemple ou une nouvelle ville : « 50 000 habitants avant
-  1960 », « Trésorerie positive pendant 20 ans », « Pollution moyenne sous 30 », « Toutes les récompenses
-  débloquées », « Aucun bâtiment sans électricité », etc. (au moins 6). Un défi se gagne ou se perd ; le
+  « Défis » propose des objectifs datés sur une ville d'exemple ou une nouvelle ville : « 12 000 habitants en
+  50 ans », « Trésorerie positive pendant 20 ans », « Pollution moyenne sous 45 », « Toutes les récompenses
+  débloquées », « Une ville neuve sans manque d'électricité », etc. (au moins 6). Un défi se gagne ou se perd ; le
   résultat est annoncé et gardé (meilleurs résultats dans `localStorage`, avec repli sans stockage).
 * **Musique** : une musique d'ambiance générée dans le navigateur (Web Audio, sans fichier, accords lents et
   doux), qui suit l'heure du jour de la vue 3D quand elle est visible ; bouton « Musique » (coupée par défaut), volume.
@@ -61,8 +61,8 @@ relecture.
   fonction `goal()`, pour afficher l'objectif en texte et tester chaque défi), `web/challenges-ui.js` (démarrage par
   les chemins de la page, évaluation une fois par mois de jeu, meilleurs résultats gardés) ; `web/share-model.js` et
   `web/share-ui.js` (lien `#ville=` : deflate-raw + base64url des octets de la sauvegarde, 60 000 octets compressés au
-  plus, garde contre les décompressions géantes, erreurs en français, ville inchangée). Limite : certains objectifs
-  (pollution, satisfaction, récompenses) sont des estimations à ajuster en jouant.
+  plus, garde contre les décompressions géantes, erreurs en français, ville inchangée). Les objectifs ont ensuite été
+  équilibrés sur le vrai moteur (section « Équilibrage des défis »).
 * **Musique et accessibilité** (Haiku) : `web/music-model.js` + `web/music.js` (accords lents, rien avant un geste,
   arrêt qui ferme le contexte audio ; limite : toujours les accords du jour, la page n'expose pas la lumière de la
   vue 3D) ; `web/keyboard-map-model.js` + `web/keyboard-map.js` (curseur au clavier, Maj + flèche par 8 tuiles,
@@ -75,3 +75,42 @@ relecture.
   dictionnaires français et anglais (interface fixe ; limite : noms des outils et textes générés restent en
   français) ; `CONTRIBUTING.md`.
 * e2e : `web/e2e/challenges.test.mjs`, `web/e2e/share.test.mjs`, `web/e2e/finish.test.mjs` (anglais, clavier).
+
+## Équilibrage des défis
+Les cibles du premier jet étaient des estimations. Chaque défi est maintenant mesuré sur le moteur wasm réel
+(`web/test/challenges-balance.test.mjs`, lancé par `scripts/test-wasm.sh`) : il ne doit **pas être gagné au départ**,
+doit être **perdu si le joueur ne fait rien**, et doit être **gagné par un jeu simple**.
+
+**Règles de jugement.**
+* `warmup` (mois, 0 par défaut) : un défi « atteindre » ne peut pas être gagné pendant ce délai. Les villes d'exemple
+  démarrent avec des relevés périmés de leur fichier (pollution, approbation : 0 puis 77 à 89), d'où 12 mois pour les
+  défis de pollution et d'approbation.
+* Après un changement de mois, la population est recomptée par morceaux (0, 11 000, 36 000, puis la vraie valeur) :
+  un défi « atteindre » est jugé à **chaque rafraîchissement** (une lecture basse ne peut que retarder la victoire) ;
+  un défi « tenir » reste jugé une fois par mois.
+* Les statistiques d'énergie et de récompenses n'agissent qu'avec les bâtiments étendus : ces défis appellent
+  `set_structure_rules(true)` en premier dans `enable`.
+* Les anciens résultats gardés pour un identifiant renommé (`pop-50000`, `approval-70`) sont ignorés comme un
+  identifiant inconnu.
+
+**Mesures** (sans action : le moteur seul ; mois de jeu depuis le départ).
+
+| Défi | Ville | Objectif | Sans action | Jeu simple (gagné au mois) |
+|---|---|---|---|---|
+| `first-year` Une année sans perdre d'argent | Haight | fonds ≥ 995 000 $ tenus 1 an | fonds 1 000 000 $ au départ, 991 094 $ dès le mois 4 : perdu (mois 4) | les trois budgets à 50 % (avec ou sans impôt à 10 %) : gagné (12) ; l'impôt à 10 % seul : perdu |
+| `pop-12000` 12 000 habitants en 50 ans | graine 2050 | population ≥ 12 000 | 0 habitant : perdu (600) | route, centrale à charbon, 8 zones puis une zone par mois selon la demande : gagné (48) |
+| `treasury-20` Trésorerie positive 20 ans | Kyoto | fonds > 0 tenus 20 ans | fonds 0 à ~9,5 ans : perdu (114) | les trois budgets à 25 % : gagné (240) ; un impôt de 9 à 12 % seul ne suffit pas |
+| `clean-air` Pollution sous 45 | Haight | pollution ≤ 45 et ≥ 100 000 hab., 5 ans, warmup 12 | pollution réelle 55 à 60 : perdu (60) | ordonnances de lutte contre la pollution et de recyclage : gagné (12) ; une seule ne suffit pas |
+| `all-rewards` Toutes les récompenses | Yokohama | 5 récompenses en 3 ans | 3 au départ, 4 d'elles-mêmes : perdu (36) | impôt à 3 % (0 à 3 % marche) : gagné (12) |
+| `power-ok` Ville neuve sans manque d'électricité | graine 7 | ≥ 4 000 hab. et bilan électrique ≥ 0 en 6 ans | 0 habitant : perdu (72) | même construction que `pop-12000` : gagné (21 à 22) |
+| `new-town` Ville neuve de 8 000 habitants | graine 2050 | population ≥ 8 000 en 25 ans | 0 habitant : perdu (300) | même construction : gagné (34) |
+| `approval-85` Habitants satisfaits | Kyoto | approbation ≥ 85 % et ≥ 100 000 hab., 3 ans, warmup 12 | la ville se vide en une dizaine d'années : perdu (36) | impôt à 3 % : gagné (17) ; 2 % gagne au mois 12, 0 %, 1 % et 4 % et plus perdent |
+
+**Autres mesures utiles.** Sans action, Haight garde environ 170 000 habitants et perd environ 9 000 $ par an ;
+Kyoto et Yokohama se vident en une dizaine d'années. La pollution de Haight est réellement de 55 à 60, celle de
+Yokohama de 55 à 81 : viser 30 ou moins était inatteignable. Les départs : pollution 37 (Haight), approbation 0 puis
+77 à 89 (relevé périmé, d'où le warmup).
+
+**Limites.** Les jeux simples sont des preuves de faisabilité, pas des stratégies optimales ; le test joue sans
+catastrophes. Pendant un mois de jeu, l'affichage de la population d'un défi « atteindre » peut brièvement montrer la
+valeur partielle du recomptage.
