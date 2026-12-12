@@ -5,7 +5,8 @@ import { test, describe, mock } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { MESSAGE_TEXT, messageText } from "../messages-text.js";
+import { MESSAGE_TEXT, MESSAGE_TEXT_EN, messageText } from "../messages-text.js";
+import { applyLanguage } from "../i18n.js";
 import {
   KIND, MAX_ITEMS, FLASH_MS, RECORD_LEN, dateText, decodeRecords, messageItem, itemsOf,
   createTicker, flashBox, setup, update, flashAt,
@@ -389,5 +390,48 @@ describe("panel", () => {
     setup(apiFor(city, p));
     flashAt(apiFor(city, p), -1, -1);
     assert.equal(p.frame.children.find((c) => c.className === "msg-flash").hidden, true);
+  });
+});
+
+// ---- English texts and the language change -----------------------------------------------------
+
+describe("English texts", () => {
+  test("every French message number has an English sentence: capitalised and not the French one", () => {
+    assert.deepEqual(Object.keys(MESSAGE_TEXT_EN).sort(), Object.keys(MESSAGE_TEXT).sort());
+    for (const [n, text] of Object.entries(MESSAGE_TEXT_EN)) {
+      assert.ok(/^[A-Z]/.test(text), `message ${n} starts with a capital: ${text}`);
+      assert.ok(text.length > 10, `message ${n} is a sentence: ${text}`);
+      assert.notEqual(text, MESSAGE_TEXT[n], `message ${n} is translated`);
+    }
+  });
+
+  test("messageText: English for 'en', French by default, a generic sentence for an unknown number", () => {
+    assert.equal(messageText(6, "en"), "Build a power plant.");
+    assert.equal(messageText(6), "Construisez une centrale électrique.");
+    assert.equal(messageText(6, "fr"), "Construisez une centrale électrique.");
+    assert.equal(messageText(999, "en"), "Engine message no. 999.");
+    assert.equal(messageText(999, "fr"), "Message du moteur n° 999.");
+  });
+
+  test("the ticker writes its sentences in the page's language, and again when the language changes", () => {
+    const p = page();
+    const city = fakeCity();
+    const stub = { querySelectorAll: () => [] }; // applyLanguage needs no more than this on a fake page
+    setup(apiFor(city, p));
+    city.queue([...message(6, 4, 5)]);
+    update(apiFor(city, p));
+    assert.equal(rows(p.panel)[0].text, "Construisez une centrale électrique.");
+    try {
+      applyLanguage(stub, "en");
+      assert.equal(rows(p.panel)[0].text, "Build a power plant.", "relabelled without a new message");
+      assert.equal(rows(p.panel)[0].date, "jan 1900", "the date is kept");
+      assert.equal(rows(p.panel)[0].button.attributes["aria-label"], "Voir sur la carte : Build a power plant. (4, 5)");
+      city.queue([...message(20)]);
+      update(apiFor(city, p));
+      assert.equal(p.panel.children.find((c) => c.className === "msg-announce").textContent, "jan 1900 : Fire reported!");
+    } finally {
+      applyLanguage(stub, "fr");
+    }
+    assert.deepEqual(rows(p.panel).map((r) => r.text), ["Incendie signalé !", "Construisez une centrale électrique."]);
   });
 });
