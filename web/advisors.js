@@ -5,6 +5,7 @@
 import { DEAL_LEN } from "./deals-model.js";
 import { decodeBudget, decodeEvaluation } from "./budget-text.js";
 import { advise, SEVERITY_LABEL } from "./advisors-model.js";
+import { currentLanguage, translateOr } from "./i18n.js";
 import { decodeRail } from "./agents-model.js";
 import { supports as hasOrdinances, readOrdinances } from "./ordinances-model.js";
 import { countLandfills, wasteSnapshot } from "./waste-model.js";
@@ -160,7 +161,8 @@ export function cheapKey(city) {
 }
 
 function render(advice) {
-  const key = JSON.stringify(advice);
+  const lang = currentLanguage(); // the titles follow the language
+  const key = lang + JSON.stringify(advice);
   if (key === lastKey) return;
   lastKey = key;
   panel.hidden = advice.length === 0;
@@ -174,7 +176,7 @@ function render(advice) {
     li.dataset.advisor = a.id;
     const head = document.createElement("h3");
     const name = document.createElement("span");
-    name.textContent = a.title;
+    name.textContent = translateOr(lang, `advisor.${a.id}`, a.title);
     const sev = document.createElement("span");
     sev.className = "adv-sev";
     sev.textContent = SEVERITY_LABEL[a.severity];
