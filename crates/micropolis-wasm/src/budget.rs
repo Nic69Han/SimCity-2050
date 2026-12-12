@@ -123,12 +123,37 @@ impl City {
         sat(self.sim.tax_fund_at_rate(rate))
     }
 
-    /// One history graph, 120 values, oldest first (see the module documentation).
+    /// One history graph, 120 values, oldest first (see the module documentation). The engine keeps
+    /// the newest value at index 0 (each month shifts the older ones to the right, as in the C++
+    /// `resHist[0]`), so the order is reversed here.
     pub fn history(&self, kind: i32, scale: i32) -> Vec<i32> {
-        self.sim
+        let mut values: Vec<i32> = self
+            .sim
             .history(kind, scale)
             .into_iter()
-            .map(|v| v as i32)
-            .collect()
+            .map(i32::from)
+            .collect();
+        values.reverse();
+        values
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::City;
+
+    #[test]
+    fn history_is_oldest_first_the_engine_newest_first() {
+        let mut city = City::new(1);
+        for _ in 0..400 {
+            city.tick();
+        }
+        for kind in 0..6 {
+            let h = city.history(kind, 0);
+            assert_eq!(h.len(), 120);
+            let newest = i32::from(city.sim.get_history(kind, 0, 0));
+            let oldest = i32::from(city.sim.get_history(kind, 0, 119));
+            assert_eq!((h[119], h[0]), (newest, oldest), "kind {kind}");
+        }
     }
 }
