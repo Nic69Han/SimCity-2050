@@ -66,12 +66,20 @@ export const gainOf = (id) => (CATALOG.tree.flat().includes(id) ? TREE_GAIN : MO
 
 export const TIER_COUNT = 3; // land value tiers (view3d-models-landvalue.js): modest, middle, wealthy
 
-// Range [lo, hi) of a list of n variants for a land value tier: thirds, never empty (n >= 1). A tier
-// out of 0..2 (unknown land value) gets the whole list.
+// Fewest variants a tier draws from when the level has that many: with one, a whole block of a tier
+// is the same building (seen in the 3D view on the 3-model commercial levels).
+export const MIN_SLICE = 2;
+
+// Range [lo, hi) of a list of n variants for a land value tier: thirds, widened to MIN_SLICE (so the
+// slices of neighbouring tiers may overlap), never empty (n >= 1); a richer tier never starts lower.
+// A tier out of 0..2 (unknown land value) gets the whole list.
 export function variantSlice(n, tier) {
   if (!Number.isInteger(tier) || tier < 0 || tier >= TIER_COUNT) return [0, n];
-  const lo = Math.min(n - 1, Math.floor((tier * n) / TIER_COUNT));
-  const hi = Math.max(lo + 1, Math.floor(((tier + 1) * n) / TIER_COUNT));
+  const width = Math.min(MIN_SLICE, n);
+  let lo = Math.min(n - 1, Math.floor((tier * n) / TIER_COUNT));
+  let hi = Math.max(lo + 1, Math.floor(((tier + 1) * n) / TIER_COUNT));
+  if (hi - lo < width) hi = Math.min(n, lo + width);
+  if (hi - lo < width) lo = hi - width;
   return [lo, hi];
 }
 

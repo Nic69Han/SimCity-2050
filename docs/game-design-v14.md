@@ -54,7 +54,10 @@ replie ; tous les tests verts ; relecture.
   plafonds de densité, clé par morceau) ; `chooseModel(catalog, v, facing, site)` prend un tiers de la liste des
   variantes selon le palier (le hachage ne départage plus qu'à l'intérieur), plafonne le niveau selon la densité ; la
   couche redessine les morceaux dont la clé change. L'ordre des variantes du catalogue suit l'ordre des lettres des
-  kits Kenney (du plus simple au plus soigné), à revoir par un œil d'artiste.
+  kits Kenney (du plus simple au plus soigné). **Validé à l'œil** (captures de la vue 3D de Haight, version finale) : l'ordre se
+  lit bien, mais un niveau de 2 ou 3 modèles donnait un seul modèle par palier et des îlots entiers identiques ;
+  chaque palier tire désormais d'au moins `MIN_SLICE` = 2 variantes (les paliers voisins peuvent se chevaucher, un
+  palier plus riche ne commence jamais plus bas).
 * **Nuit** (Haiku) : `web/view3d-night.js` + modèle : fenêtres des volumes (selon la hauteur), fenêtres des bâtiments
   étendus alimentés, réverbères toutes les `LAMP_SPACING` tuiles de route (dans l'ordre des tuiles, pas le long des
   routes : limite connue), intensité `1 - daylight` ; crochet `canvas.nightStats()`.
