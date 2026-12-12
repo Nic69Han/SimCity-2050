@@ -7,6 +7,7 @@
 // city.take_messages(). The panel stays hidden when the engine has no take_messages (no feature).
 import { MONTHS } from "./status.js";
 import { messageText } from "./messages-text.js";
+import { currentLanguage, onLanguageChange } from "./i18n.js";
 
 /** Items kept in the ticker (the newest first). */
 export const MAX_ITEMS = 30;
@@ -62,14 +63,16 @@ export function decodeRecords(flat) {
 }
 
 /**
- * A ticker item from a message record (kind MESSAGE): its French text, its place on the map
- * (null when the engine gives none: coordinates -1), and its flags. `date` is the in-game date.
+ * A ticker item from a message record (kind MESSAGE): its number, its text in `lang` (the page's
+ * language by default; the panel writes it again from the number when the language changes), its
+ * place on the map (null when the engine gives none: coordinates -1), and its flags. `date` is the
+ * in-game date.
  */
-export function messageItem(record, date) {
+export function messageItem(record, date, lang = currentLanguage()) {
   const located = record.b >= 0 && record.c >= 0;
   return {
     number: record.a,
-    text: messageText(record.a),
+    text: messageText(record.a, lang),
     x: located ? record.b : null,
     y: located ? record.c : null,
     picture: record.d === 1,
@@ -79,8 +82,8 @@ export function messageItem(record, date) {
 }
 
 /** The ticker items of a drain, in the order the engine sent them (other kinds are not messages). */
-export function itemsOf(records, date) {
-  return records.filter((r) => r.kind === KIND.MESSAGE).map((r) => messageItem(r, date));
+export function itemsOf(records, date, lang = currentLanguage()) {
+  return records.filter((r) => r.kind === KIND.MESSAGE).map((r) => messageItem(r, date, lang));
 }
 
 /** The sound events of a drain as {name, x, y} in the order sent; `nameOf(index)` gives the name. */
@@ -144,15 +147,16 @@ function el(doc, tag, className = "", text = "") {
   return node;
 }
 
-function rowFor(doc, item, locate) {
+function rowFor(doc, item, locate, lang) {
+  const text = messageText(item.number, lang);
   const li = el(doc, "li", item.important ? "msg-item msg-important" : "msg-item");
   li.append(el(doc, "span", "msg-date", item.date));
   if (item.important) li.append(el(doc, "span", "msg-flag", "Important"));
-  li.append(el(doc, "span", "msg-text", item.text));
+  li.append(el(doc, "span", "msg-text", text));
   if (item.x !== null) {
     const button = el(doc, "button", "msg-locate", "Voir sur la carte");
     button.type = "button";
-    button.setAttribute("aria-label", `Voir sur la carte : ${item.text} (${item.x}, ${item.y})`);
+    button.setAttribute("aria-label", `Voir sur la carte : ${text} (${item.x}, ${item.y})`);
     button.addEventListener("click", () => locate(item.x, item.y));
     li.append(button);
   }
@@ -184,7 +188,8 @@ function buildView(panel, frame, locate) {
 
 function render() {
   const items = ticker.items();
-  view.list.replaceChildren(...items.map((item) => rowFor(view.doc, item, view.locate)));
+  const lang = currentLanguage();
+  view.list.replaceChildren(...items.map((item) => rowFor(view.doc, item, view.locate, lang)));
   view.list.hidden = items.length === 0;
   view.empty.hidden = items.length > 0;
 }
@@ -216,6 +221,9 @@ export function setup(api) {
   view.flash.hidden = true;
   panel.hidden = false;
   render();
+  onLanguageChange(() => {
+    if (view) render(); // the sentences follow the language; the dates and places do not change
+  });
 }
 
 export function update(api) {

@@ -116,9 +116,18 @@ Exemple : la règle « Autoroutes » du jalon v0.13. Chaque étape est un chanti
 
 ## 6. Limites connues (v1.0)
 
-* Les **textes générés** restent en français : messages de la ville, noms des outils et des groupes de la
-  palette, textes des panneaux construits par le code, sons et libellés du son. La traduction ne couvre que les
-  textes fixes marqués dans `index.html`, et les libellés des boutons Lecture et Vue 3D.
+* Les **textes générés** restent en français, sauf ce qui est traduit : les textes fixes de `index.html`, les
+  libellés Lecture et Vue 3D, les noms et groupes de la palette (outils moteur et outils étendus à nom fixe, prix
+  « gratuit », info-bulles, aide clavier), les 61 messages du moteur et les titres des conseillers. Restent en
+  français : les noms des zones et des bâtiments étendus (générés par leurs modèles), les indices des outils eau,
+  les motifs de refus (`resultMessage`), les libellés du journal (« Important », « Voir sur la carte »), les
+  textes des panneaux construits par le code, les diagnostics des conseillers et les sons.
 * Un **nouveau texte fixe** doit avoir sa clé dans les deux dictionnaires ; le test `web/test/i18n-dict.test.mjs`
   échoue sinon.
+* **Ajouter un outil traduit.** (1) Un outil du moteur : sa clé dans `ENGINE_TOOL_KEYS` de `web/palette-text.js`, et
+  ses noms `tool.<clé>` dans `web/i18n-fr.js` et `web/i18n-en.js` (le nom français est lu dans le dictionnaire). Un
+  outil étendu à nom fixe : sa clé dans `EXTRA_TOOL_KEYS` (même fichier), et son `key` dans son module
+  (`web/tools-*.js`). (2) Un groupe : `group.<id>` dans les deux dictionnaires ; son libellé français reste son
+  identifiant stocké, ne le changez pas. (3) Un outil sans clé traduite garde le nom que lui donne le catalogue,
+  sans erreur. `web/test/palette-text.test.mjs` vérifie que les clés existent dans les deux langues.
 * Le **zoom du mobile** est un zoom CSS de la carte 2D (`web/touch.js`) ; la vue 3D garde sa caméra.

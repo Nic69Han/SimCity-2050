@@ -35,7 +35,8 @@ de sauvegarde ; comparaisons C++ inchangées.
   `web/saves.js`) avec `CompressionStream("deflate-raw")` puis base64url dans `#ville=` ; décodage symétrique ;
   `MAX_SHARE_BYTES` = 60 000 octets compressés ; toute erreur → message et ville inchangée.
 * Traduction : `web/i18n.js` (+ `web/i18n-en.js`) : `t(key)` et `applyLanguage(root)` sur des éléments marqués
-  `data-i18n` ; langue gardée dans `localStorage` ; `lang` du document mis à jour.
+  `data-i18n` ; langue gardée dans `localStorage` ; `lang` du document mis à jour. Extension : palette et messages
+  (voir « Livré »), mêmes dictionnaires, `onLanguageChange` pour relabelliser sans rechargement.
 * Musique : `web/music-model.js` (pur : suite d'accords, durées, enveloppes, choix selon l'heure) et
   `web/music.js` (Web Audio, créé seulement après un geste du joueur).
 * Mobile et clavier : `web/touch.js` (+ modèle pur des gestes), `web/keyboard-map.js` (+ modèle pur du curseur),
@@ -73,7 +74,22 @@ relecture.
   les panneaux restent ouverts par défaut, pour que les conseils urgents restent visibles, et la palette garde ses
   lignes, tous les outils restant à l'écran, ses groupes repliables (v0.14) la raccourcissant) ; `web/i18n.js` +
   dictionnaires français et anglais (interface fixe ; limite : noms des outils et textes générés restent en
-  français) ; `CONTRIBUTING.md`.
+  français, levée ensuite, voir ci-dessous) ; `CONTRIBUTING.md`.
+* **Traduction étendue** (Haiku, intégration) : la palette se traduit sans rechargement (`web/palette-text.js`
+  pour les textes purs, `web/palette-dom.js` pour les boutons, `web/palette-groups.js` pour les titres de groupe) :
+  noms des outils moteur et des outils étendus à nom fixe, titres des groupes, prix « gratuit » / « au survol »,
+  info-bulles, lignes de l'aide clavier. Les titres de groupe gardent leur libellé français comme identifiant
+  stocké (`data-group-key`) : changer de langue ne réinitialise jamais les groupes repliés. `web/messages-text.js`
+  donne les 61 messages du moteur en anglais (`MESSAGE_TEXT_EN`), et le journal les réécrit au changement de
+  langue depuis le numéro du message. Les titres des conseillers (`advisor.*`) sont traduits, pas leurs
+  diagnostics. `i18n.js` expose `translateOr`, `currentLanguage` et `onLanguageChange` (un écouteur qui jette est
+  journalisé, les autres s'exécutent). Tests : `web/test/palette-text.test.mjs`, `palette-dom.test.mjs` (faux DOM),
+  `i18n-lang.test.mjs`, `messages.test.mjs` (messages en anglais), `i18n-dict.test.mjs` (clés des deux langues),
+  et `web/e2e/finish.test.mjs` (titre de groupe et nom d'outil en anglais, puis en français).
+  Limites restées en français : noms des zones et des bâtiments étendus (générés par leurs modèles), coûts
+  « par tuile » des pompes et conduites, indices des outils eau (« glisser pour poser une ligne »), motifs de refus
+  du survol et des actions (`resultMessage`), libellés du journal (« Important », « Voir sur la carte »), titres
+  des panneaux construits par le code, diagnostics des conseillers, sons.
 * e2e : `web/e2e/challenges.test.mjs`, `web/e2e/share.test.mjs`, `web/e2e/finish.test.mjs` (anglais, clavier).
 
 ## Équilibrage des défis

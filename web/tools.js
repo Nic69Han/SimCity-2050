@@ -6,6 +6,18 @@ import { ToolStroke, attachPointer, tileAt } from "./input.js";
 import { formatZoneStatus } from "./query.js";
 import { extraCatalog, extraCalls, extraLabel, extraBlockedReason, isExtraTool } from "./extra-tools.js";
 import { foldPaletteGroups } from "./palette-groups.js";
+import { buildPalette, buildHelp } from "./palette-dom.js";
+import {
+  readCatalog, groupCatalog, shortcutRows, toolIdForShortcut, groupTitle, formatCost, costLabel,
+  shortcutFor, groupOf, TOOL_LABELS, TOOL_GROUPS, SHORTCUTS,
+} from "./palette-text.js";
+import { currentLanguage, onLanguageChange } from "./i18n.js";
+
+// The palette's texts and catalog helpers live in palette-text.js; the names stay importable from here.
+export {
+  readCatalog, groupCatalog, shortcutRows, toolIdForShortcut, formatCost, costLabel,
+  shortcutFor, groupOf, TOOL_LABELS, TOOL_GROUPS, SHORTCUTS,
+};
 
 export const TILE_PX = 8; // canvas pixels per tile (same as main.js)
 
@@ -82,118 +94,6 @@ export function resultMessage(code) {
   }
 }
 
-// French labels, presentation only. A key not listed here is shown as its raw key.
-export const TOOL_LABELS = Object.freeze({
-  road: "Route",
-  railroad: "Voie ferrée",
-  rail: "Voie ferrée",
-  wire: "Ligne électrique",
-  network: "Réseau",
-  residential: "Zone résidentielle",
-  commercial: "Zone commerciale",
-  industrial: "Zone industrielle",
-  fire_station: "Caserne de pompiers",
-  police_station: "Commissariat",
-  stadium: "Stade",
-  park: "Parc",
-  coal_power: "Centrale à charbon",
-  nuclear_power: "Centrale nucléaire",
-  seaport: "Port maritime",
-  airport: "Aéroport",
-  bulldozer: "Bulldozer",
-  water: "Eau",
-  land: "Terrain nu",
-  forest: "Forêt",
-  query: "Requête",
-});
-
-// Palette groups, in display order. Keys not listed fall into "Autres".
-export const TOOL_GROUPS = Object.freeze([
-  { id: "reseaux", label: "Réseaux", keys: ["road", "railroad", "rail", "wire", "network"] },
-  { id: "zones", label: "Zones", keys: ["residential", "commercial", "industrial"] },
-  // Zoning by density (extra-tools.js): its entries carry this group id, not engine keys.
-  { id: "zonage", label: "Zonage", keys: [] },
-  { id: "services", label: "Services", keys: ["fire_station", "police_station", "stadium", "park"] },
-  // Extended buildings (extra-tools.js): their entries carry this group id, not engine keys.
-  { id: "batiments", label: "Bâtiments", keys: [] },
-  { id: "energie", label: "Énergie et transport", keys: ["coal_power", "nuclear_power", "seaport", "airport"] },
-  { id: "terrain", label: "Terrain", keys: ["bulldozer", "water", "land", "forest"] },
-  { id: "requete", label: "Information", keys: ["query"] },
-]);
-const OTHER_GROUP = Object.freeze({ id: "autres", label: "Autres" });
-
-export function groupOf(key) {
-  return TOOL_GROUPS.find((g) => g.keys.includes(key)) ?? OTHER_GROUP;
-}
-
-// Keyboard shortcuts, presentation only. Each letter/digit is used once (tested).
-export const SHORTCUTS = Object.freeze({
-  bulldozer: "b",
-  road: "r",
-  railroad: "t",
-  wire: "e",
-  residential: "1",
-  commercial: "2",
-  industrial: "3",
-  fire_station: "f",
-  police_station: "p",
-  stadium: "s",
-  park: "g",
-  seaport: "m",
-  coal_power: "c",
-  nuclear_power: "n",
-  airport: "a",
-  water: "w",
-  land: "l",
-  forest: "v",
-  query: "q",
-});
-
-export function shortcutFor(key) {
-  return Object.hasOwn(SHORTCUTS, key) ? SHORTCUTS[key] : null;
-}
-
-// Rows of the keyboard help: [{ key: "B", label: "Bulldozer" }, ...] sorted by key, for the
-// tools the engine reports, then the fixed keys (Échap cancels the tool).
-export function shortcutRows(catalog) {
-  const rows = catalog
-    .filter((t) => t.shortcut)
-    .map((t) => ({ key: t.shortcut.toUpperCase(), label: t.label }))
-    .sort((a, b) => a.key.localeCompare(b.key, "fr"));
-  rows.push({ key: "Échap", label: "Abandonner l'outil choisi" });
-  return rows;
-}
-
-// Tool id bound to a typed character, among the tools the engine actually reports.
-export function toolIdForShortcut(char, catalog) {
-  if (typeof char !== "string" || char.length !== 1) return null;
-  const k = char.toLowerCase();
-  const hit = catalog.find((t) => t.shortcut === k);
-  return hit ? hit.id : null;
-}
-
-// Reads the engine's tool list: [{ id, key, label, group, groupLabel, cost, size, shortcut }].
-export function readCatalog(city) {
-  const n = city.tool_count();
-  const out = [];
-  for (let i = 0; i < n; i++) {
-    const [id, cost, size] = city.tool_info(i);
-    const key = String(city.tool_key(i));
-    const group = groupOf(key);
-    out.push({
-      id,
-      key,
-      label: Object.hasOwn(TOOL_LABELS, key) ? TOOL_LABELS[key] : key,
-      group: group.id,
-      groupLabel: group.label,
-      cost,
-      size,
-      shortcut: shortcutFor(key),
-    });
-  }
-  return out;
-}
-
 // The engine calls of one catalog entry: { footprint, preview, down, drag }, each taking tile
 // coordinates. Engine tools go to tool_*; an entry of an extra tool module (extra-tools.js) goes
 // to that module's calls.
@@ -206,26 +106,6 @@ export function callsFor(city, entry) {
     down: (x, y) => city.tool_down(entry.id, x, y),
     drag: (x0, y0, x1, y1) => city.tool_drag(entry.id, x0, y0, x1, y1),
   };
-}
-
-// Catalog grouped in display order; empty groups are dropped.
-export function groupCatalog(catalog) {
-  const groups = [...TOOL_GROUPS, OTHER_GROUP];
-  return groups
-    .map((g) => ({ id: g.id, label: g.label, tools: catalog.filter((t) => t.group === g.id) }))
-    .filter((g) => g.tools.length > 0);
-}
-
-export function formatCost(cost) {
-  return cost > 0 ? `${cost.toLocaleString("fr-FR")} $` : "gratuit";
-}
-
-// Cost shown on the hover label. When the placement is Ok, the cost is the one tool_preview
-// returns (terrain can add cost: clearing trees or rubble), never the catalog price. Otherwise
-// the preview's cost if it has one, else the catalog price, so the label always tells a cost.
-export function costLabel(preview, price) {
-  if (preview[0] === RESULT.OK) return formatCost(preview[1]);
-  return formatCost(preview[1] > 0 ? preview[1] : price);
 }
 
 // tool_footprint [x0, y0, w, h] in tiles -> pixel rectangle on the overlay.
@@ -248,65 +128,6 @@ const el = (tag, className, text) => {
   if (text !== undefined) node.textContent = text;
   return node;
 };
-
-// Fills the keyboard help list (<dl>) with the shortcut rows.
-function buildHelp(dl, rows) {
-  dl.replaceChildren();
-  for (const r of rows) {
-    const dt = el("dt", null);
-    dt.append(el("kbd", "tool-key", r.key));
-    dl.append(dt, el("dd", null, r.label));
-  }
-}
-
-// Builds the palette buttons into `container`. Returns { select(id | null), setBlocked(reasonOf) }:
-// setBlocked(entry => reason) enables the buttons of the extra tools whose reason is "" and
-// disables the others, the reason being their title.
-function buildPalette(container, catalog, onPick) {
-  const buttons = new Map();
-  const extraButtons = [];
-  for (const group of groupCatalog(catalog)) {
-    const fieldset = el("fieldset", "tool-group");
-    fieldset.append(el("legend", null, group.label));
-    const row = el("div", "tool-row");
-    for (const t of group.tools) {
-      const b = el("button", "tool");
-      b.type = "button";
-      b.dataset.tool = t.key;
-      b.setAttribute("aria-pressed", "false");
-      const shortcut = t.shortcut ? t.shortcut.toUpperCase() : null;
-      const costText = t.costText ?? formatCost(t.cost);
-      b.title = `${t.label} : ${costText}, taille ${t.size}×${t.size}` +
-        (shortcut ? ` (raccourci ${shortcut})` : "");
-      if (shortcut) b.setAttribute("aria-keyshortcuts", shortcut);
-      b.append(el("span", "tool-name", t.label), el("span", "tool-cost", costText));
-      if (shortcut) b.append(el("kbd", "tool-key", shortcut));
-      b.addEventListener("click", () => onPick(t.id));
-      buttons.set(t.id, b);
-      if (isExtraTool(t)) extraButtons.push({ tool: t, b });
-      row.append(b);
-    }
-    fieldset.append(row);
-    container.append(fieldset);
-  }
-  return {
-    select(id) {
-      for (const [tid, b] of buttons) {
-        const on = tid === id;
-        b.setAttribute("aria-pressed", String(on));
-        b.classList.toggle("active", on);
-      }
-    },
-    setBlocked(reasonOf) {
-      for (const { tool, b } of extraButtons) {
-        const reason = reasonOf(tool);
-        b.disabled = reason !== "";
-        b.title = `${tool.label} : ${reason || tool.idleHint || tool.costText || formatCost(tool.cost)}` +
-          (tool.shortcut ? ` (raccourci ${tool.shortcut.toUpperCase()})` : "");
-      }
-    },
-  };
-}
 
 // `price` is the tool's catalog cost, shown when the preview charges nothing (a failed
 // placement), so the label always tells what the tool costs. `label` overrides the text (extra tools).
@@ -381,8 +202,9 @@ export function setupTools({ city, canvas, overlay, palette, message, queryPanel
   palette.hidden = false;
   overlay.hidden = false;
   const catalog = [...readCatalog(city), ...extraCatalog(city)];
+  const lang = currentLanguage();
   if (help) {
-    buildHelp(help, shortcutRows(catalog));
+    buildHelp(help, shortcutRows(catalog, lang));
     help.closest("details").hidden = false;
   }
   const byId = new Map(catalog.map((t) => [t.id, t]));
@@ -416,7 +238,7 @@ export function setupTools({ city, canvas, overlay, palette, message, queryPanel
     },
   });
 
-  const ui = buildPalette(palette, catalog, (id) => select(id));
+  const ui = buildPalette(palette, catalog, (id) => select(id), lang);
   const folds = foldPaletteGroups(palette); // collapsible groups (palette-groups.js)
 
   // Why tool `id` cannot be selected now ("" when it can). Only extra tools have a condition.
@@ -472,6 +294,16 @@ export function setupTools({ city, canvas, overlay, palette, message, queryPanel
     refreshExtras();
     render();
   }
+
+  // The palette follows the language without a reload: names, tooltips, group titles (their storage
+  // ids stay French), the keyboard help, and the extra tools' tooltips.
+  function relabel(next) {
+    ui.relabel(next);
+    folds.titles((key) => groupTitle(key, next));
+    if (help) buildHelp(help, shortcutRows(catalog, next));
+    refreshExtras();
+  }
+  onLanguageChange(relabel);
 
   // An engine flag, read by the page after each change or new city.
   function setFlag(name, on) {
